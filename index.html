@@ -28,7 +28,7 @@ button{font:inherit;cursor:pointer}
 .btn{background:var(--g);color:var(--gt);border:0;border-radius:8px;padding:11px 16px;font-weight:600;min-height:44px;width:100%;margin-top:10px}
 .btn.alt{background:var(--soft);color:var(--ink)}
 .btn.danger{background:none;color:var(--bad);border:1px solid var(--bad)}
-table{width:100%;border-collapse:collapse;font-size:15px}
+table{font-variant-numeric:tabular-nums;width:100%;border-collapse:collapse;font-size:15px}
 th,td{padding:8px 4px;text-align:right;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}
 th{font-weight:600;color:var(--mute);font-size:13px}
@@ -154,8 +154,8 @@ function load(){try{var r=localStorage.getItem(KEY);S=r?JSON.parse(r):seed()}cat
  if((S.v||1)<2){S.ins=(S.ins||[]).filter(function(x){return x.id>6});S.v=2;save()}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function uid(){return Date.now()+Math.floor(Math.random()*1000)}
-function bn(n){return Number(n||0).toLocaleString("bn-BD")}
-function dg(s){return String(s).replace(/[0-9]/g,function(c){return "০১২৩৪৫৬৭৮৯"[c]})}
+function bn(n){return Number(n||0).toLocaleString("en-IN")}
+function dg(s){return String(s)}
 function fd(d){if(!d)return "তারিখ নেই";var p=d.split("-");return dg(p[2]+"/"+p[1]+"/"+p[0].slice(2))}
 function today(){var t=new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -165,12 +165,16 @@ function bySort(a){return a.slice().sort(function(x,y){return (y.d||"").localeCo
 function eb(kind,id){return '<button class="edit" onclick="edit(\''+kind+'\','+id+')">সম্পাদনা</button>'}
 function stockOf(p){return sum(S.ins.filter(function(x){return x.p===p}),"b")-sum(S.sales.filter(function(x){return x.p===p}),"b")}
 
-function go(t){curT=t;
+function show(t){curT=t;
  document.querySelectorAll("section").forEach(function(e){e.classList.remove("on")});
  $("t-"+t).classList.add("on");$("bar").hidden=(t==="home");
  $("barTitle").textContent=t==="prod"?(curP||""):(TITLES[t]||"");render();window.scrollTo(0,0)}
-function back(){go(curT==="prod"?"stock":"home")}
+function go(t){try{history.pushState({t:t,p:curP},"")}catch(e){}show(t)}
+function back(){if(history.state&&history.state.t)history.back();else show("home")}
 function openProd(i){curP=S.prods[i];go("prod")}
+window.addEventListener("popstate",function(e){
+ if(!$("modal").hidden){$("modal").hidden=true;cur=null;return}
+ var st=e.state||{};if(st.p)curP=st.p;show(st.t||"home")});
 
 function addProd(){var n=$("newProd").value.trim();if(!n){alert("সারের নাম লিখুন");return}
  if(S.prods.indexOf(n)>=0||n===UN){alert("এই নামে সার আগেই আছে");return}
@@ -200,8 +204,8 @@ function edit(kind,id){
   else if(f[2]==="date")h+='<input type="date" id="m_'+k+'" value="'+esc(v)+'">';
   else h+='<input id="m_'+k+'" value="'+esc(v)+'">';
   return h+'</div>'}).join("");
- $("modal").hidden=false}
-function closeM(){$("modal").hidden=true;cur=null}
+ $("modal").hidden=false;try{history.pushState({m:1},"")}catch(e){}}
+function closeM(){if(!$("modal").hidden)history.back()}
 function saveEdit(){if(!cur)return;
  var x=S[cur.kind].filter(function(r){return r.id===cur.id})[0],sc=schema(cur.kind),tmp={};
  for(var i=0;i<sc.f.length;i++){var f=sc.f[i],v=$("m_"+f[0]).value;
