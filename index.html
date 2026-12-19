@@ -105,7 +105,7 @@ tr.total td{font-weight:700;border-bottom:0}
   <div class="card sum"><label>আজকের বিক্রি</label><div class="big" id="todayAmt"></div><div id="todayBags" class="note"></div></div>
   <div class="card"><h2>বিক্রি লিখুন</h2>
     <div class="row"><div><label>তারিখ</label><input type="date" id="sDate"></div>
-    <div><label>সার</label><select id="sProd"></select></div></div>
+    <div><label>কোন সারের বিক্রি</label><select id="sProd"></select></div></div>
     <div class="row" style="margin-top:8px"><div><label>বস্তা</label><input type="number" inputmode="numeric" id="sBags" placeholder="0"></div>
     <div><label>টাকা (ঐচ্ছিক)</label><input type="number" inputmode="numeric" id="sAmt" placeholder="0"></div></div>
     <button class="btn" onclick="addSale()">বিক্রি যোগ করুন</button>
@@ -181,7 +181,7 @@ function seed(){return{v:3,prods:DEF.slice(),ins:[],deps:[],
  sales:[],
  pays:[{id:21,d:"2026-12-06",to:"নজরুল ভাই",a:50000,n:"রজব চাচা"},{id:22,d:"2026-12-06",to:"নজরুল ভাই",a:200000,n:"হরি মিস্ত্রি"},{id:23,d:"2026-12-07",to:"নজরুল ভাই",a:100000,n:"বিকাশ, ম্যানেজার মারফত"},{id:24,d:"2026-12-09",to:"নজরুল ভাই",a:20000,n:"সারের গাড়ি আসার সময়"},{id:25,d:"2026-12-10",to:"নজরুল ভাই",a:50000,n:"তার বিকাশে, ম্যানেজার মারফত"},{id:26,d:"2026-12-15",to:"নজরুল ভাই",a:100000,n:"লিটন ভাই"}],exps:[]}}
 function load(){try{var r=localStorage.getItem(KEY);S=r?JSON.parse(r):seed()}catch(e){S=seed()}
- if(!S.prods)S.prods=DEF.slice();
+ if(!S.prods||!S.prods.length)S.prods=DEF.slice();
  if(!S.deps)S.deps=[];
  if((S.v||1)<3){S.ins=[];S.sales=[];S.v=3;save()}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -213,7 +213,8 @@ function addProd(){var n=$("newProd").value.trim();if(!n){alert("সারের
  S.prods.push(n);$("newProd").value="";save();render()}
 function addIn(){var b=+$("inBags").value;if(!b||b<=0){alert("বস্তার সংখ্যা লিখুন");return}
  S.ins.push({id:uid(),d:$("inDate").value,p:curP,b:b});$("inBags").value="";save();render()}
-function addSale(){var b=+$("sBags").value,a=+$("sAmt").value;if(!b||b<=0){alert("বস্তার সংখ্যা লিখুন");return}
+function addSale(){var b=+$("sBags").value,a=+$("sAmt").value;if(!$("sProd").value){alert("কোন সারের বিক্রি সেটা বেছে নিন");return}
+ if(!b||b<=0){alert("বস্তার সংখ্যা লিখুন");return}
  S.sales.push({id:uid(),d:$("sDate").value,p:$("sProd").value,b:b,a:a||0});$("sBags").value="";$("sAmt").value="";save();render()}
 function addDayAmt(){var a=+$("tAmt").value;if(!a||a<=0){alert("টাকার অঙ্ক লিখুন");return}
  S.sales.push({id:uid(),d:$("tDate").value,p:UN,b:0,a:a,day:true});$("tAmt").value="";save();render()}
@@ -328,7 +329,7 @@ function restore(el){var f=el.files[0];if(!f)return;var r=new FileReader();
 load();
 $("ePurpose").innerHTML=PURPOSES.map(function(p){return '<option>'+p+'</option>'}).join("");
 ["inDate","sDate","pDate","eDate","dDate","tDate"].forEach(function(i){$(i).value=today()});
-function fillSel(){var v=$("sProd").value;$("sProd").innerHTML=S.prods.map(function(p){return '<option>'+esc(p)+'</option>'}).join("");if(v&&S.prods.indexOf(v)>=0)$("sProd").value=v}
+function fillSel(){var v=$("sProd").value;$("sProd").innerHTML='<option value="">— সার বেছে নিন —</option>'+S.prods.map(function(p){return '<option value="'+esc(p)+'">'+esc(p)+'</option>'}).join("");$("sProd").value=(v&&S.prods.indexOf(v)>=0)?v:""}
 var _r=render;render=function(){fillSel();_r()};
 render();
 </script>
