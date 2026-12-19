@@ -161,6 +161,7 @@ tr.total td{font-weight:700;border-bottom:0}
 
 <section id="t-rep">
   <div class="card"><label>কোন সারের রিপোর্ট</label><select id="rpProd" onchange="render()"></select></div>
+  <div class="card"><h2>সারভিত্তিক অবশিষ্ট (এখন কত আছে)</h2><div id="repProd"></div></div>
   <div class="card"><h2>বছরভিত্তিক</h2><div id="repYear"></div></div>
   <div class="card"><h2>মাসভিত্তিক</h2><div id="repMonth"></div></div>
 </section>
@@ -260,13 +261,13 @@ function agg(keyFn,flt){var m={};
  S.ins.forEach(function(x){if(flt&&x.p!==flt)return;g(keyFn(x.d)).i+=+x.b||0});
  S.sales.forEach(function(x){if(flt&&x.p!==flt)return;var r=g(keyFn(x.d));r.o+=+x.b||0;r.a+=+x.a||0});
  return m}
-function repTable(m,lab,withTotal){var ks=Object.keys(m).sort().reverse();
+function repTable(m,lab,withTotal){var ks=Object.keys(m).sort();
  if(!ks.length)return '<div class="empty">এখনো কোনো হিসাব নেই</div>';
- var h='<table><tr><th>সময়</th><th>ঢুকেছে</th><th>বিক্রি</th><th>বিক্রির টাকা</th></tr>',ti=0,to=0,ta=0;
- ks.forEach(function(k){var r=m[k];ti+=r.i;to+=r.o;ta+=r.a;
-  h+='<tr><td>'+lab(k)+'</td><td>'+bn(r.i)+'</td><td>'+bn(r.o)+'</td><td>৳'+bn(r.a)+'</td></tr>'});
- if(withTotal)h+='<tr class="total"><td>সব মিলিয়ে</td><td>'+bn(ti)+'</td><td>'+bn(to)+'</td><td>৳'+bn(ta)+'</td></tr>';
- return h+'</table>'}
+ var run=0,ti=0,to=0,rows=[];
+ ks.forEach(function(k){var r=m[k];ti+=r.i;to+=r.o;run+=r.i-r.o;rows.push('<tr><td>'+lab(k)+'</td><td>'+bn(r.i)+'</td><td>'+bn(r.o)+'</td><td class="'+(run<0?"neg":"")+'"><b>'+bn(run)+'</b></td></tr>')});
+ var h='<table><tr><th>সময়</th><th>ঢুকেছে</th><th>বিক্রি</th><th>অবশিষ্ট</th></tr>'+rows.reverse().join("");
+ if(withTotal)h+='<tr class="total"><td>সব মিলিয়ে</td><td>'+bn(ti)+'</td><td>'+bn(to)+'</td><td>'+bn(run)+'</td></tr>';
+ return h+'</table>'+(withTotal?'<p class="note">অবশিষ্ট মানে ওই সময়ের শেষে হাতে থাকা বস্তা।</p>':'')}
 
 function render(){
  var tIn=sum(S.ins,"b"),tSold=sum(S.sales,"b"),rem=tIn-tSold;
@@ -314,6 +315,12 @@ function render(){
  sel.innerHTML='<option value="">সব সার একসাথে</option>'+S.prods.map(function(p){return '<option>'+esc(p)+'</option>'}).join("");
  if(sv&&S.prods.indexOf(sv)>=0)sel.value=sv;
  var flt=sel.value;
+ var pt='<table><tr><th>সার</th><th>ঢুকেছে</th><th>বিক্রি</th><th>অবশিষ্ট</th></tr>',pI=0,pO=0;
+ S.prods.forEach(function(p){var i=sum(S.ins.filter(function(x){return x.p===p}),"b"),o=sum(S.sales.filter(function(x){return x.p===p}),"b");pI+=i;pO+=o;pt+='<tr><td>'+esc(p)+'</td><td>'+bn(i)+'</td><td>'+bn(o)+'</td><td class="'+(i-o<0?"neg":"")+'"><b>'+bn(i-o)+'</b></td></tr>'});
+ var uo=sum(S.sales.filter(function(x){return S.prods.indexOf(x.p)<0}),"b");
+ if(uo){pO+=uo;pt+='<tr><td>অনির্ধারিত</td><td>0</td><td>'+bn(uo)+'</td><td class="neg"><b>−'+bn(uo)+'</b></td></tr>'}
+ pt+='<tr class="total"><td>মোট</td><td>'+bn(pI)+'</td><td>'+bn(pO)+'</td><td>'+bn(pI-pO)+'</td></tr></table>';
+ $("repProd").innerHTML=pt;
  $("repYear").innerHTML=repTable(agg(function(d){return d?d.slice(0,4):"0000"},flt),function(k){return k==="0000"?"তারিখ নেই":dg(k)},true);
  $("repMonth").innerHTML=repTable(agg(function(d){return d?d.slice(0,7):"0000-00"},flt),function(k){if(k==="0000-00")return "তারিখ নেই";var p=k.split("-");return MONTHS[+p[1]-1]+" "+dg(p[0])},false)}
 
