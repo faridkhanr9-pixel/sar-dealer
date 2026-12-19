@@ -106,9 +106,14 @@ tr.total td{font-weight:700;border-bottom:0}
     <div class="row"><div><label>তারিখ</label><input type="date" id="sDate"></div>
     <div><label>সার</label><select id="sProd"></select></div></div>
     <div class="row" style="margin-top:8px"><div><label>বস্তা</label><input type="number" inputmode="numeric" id="sBags" placeholder="০"></div>
-    <div><label>টাকা</label><input type="number" inputmode="numeric" id="sAmt" placeholder="০"></div></div>
+    <div><label>টাকা (ঐচ্ছিক)</label><input type="number" inputmode="numeric" id="sAmt" placeholder="০"></div></div>
     <button class="btn" onclick="addSale()">বিক্রি যোগ করুন</button>
-    <p class="note">বিক্রি যোগ করলে ওই সারের স্টক থেকে বস্তা নিজে নিজে কমে যাবে।</p></div>
+    <p class="note">বিক্রি যোগ করলে ওই সারের স্টক থেকে বস্তা নিজে নিজে কমে যাবে। টাকা না লিখলেও চলবে।</p></div>
+  <div class="card"><h2>সারাদিনের মোট বিক্রির টাকা</h2>
+    <div class="row"><div><label>তারিখ</label><input type="date" id="tDate"></div>
+    <div><label>মোট টাকা</label><input type="number" inputmode="numeric" id="tAmt" placeholder="0"></div></div>
+    <button class="btn" onclick="addDayAmt()">টাকা যোগ করুন</button>
+    <p class="note">দিন শেষে সারাদিনে যত টাকা বিক্রি হলো, মোট অঙ্কটা এখানে একবার লিখুন।</p></div>
   <div class="card"><h2>দিনভিত্তিক বিক্রি</h2><div id="salesList"></div></div>
 </section>
 
@@ -212,8 +217,9 @@ function addProd(){var n=$("newProd").value.trim();if(!n){alert("সারের
 function addIn(){var b=+$("inBags").value;if(!b||b<=0){alert("বস্তার সংখ্যা লিখুন");return}
  S.ins.push({id:uid(),d:$("inDate").value,p:curP,b:b});$("inBags").value="";save();render()}
 function addSale(){var b=+$("sBags").value,a=+$("sAmt").value;if(!b||b<=0){alert("বস্তার সংখ্যা লিখুন");return}
- if(!a||a<=0){alert("টাকার অঙ্ক লিখুন");return}
- S.sales.push({id:uid(),d:$("sDate").value,p:$("sProd").value,b:b,a:a});$("sBags").value="";$("sAmt").value="";save();render()}
+ S.sales.push({id:uid(),d:$("sDate").value,p:$("sProd").value,b:b,a:a||0});$("sBags").value="";$("sAmt").value="";save();render()}
+function addDayAmt(){var a=+$("tAmt").value;if(!a||a<=0){alert("টাকার অঙ্ক লিখুন");return}
+ S.sales.push({id:uid(),d:$("tDate").value,p:UN,b:0,a:a,day:true});$("tAmt").value="";save();render()}
 function addPay(){var a=+$("pAmt").value;if(!a||a<=0){alert("টাকার অঙ্ক লিখুন");return}
  S.pays.push({id:uid(),d:$("pDate").value,to:$("pTo").value,a:a,n:$("pNote").value});$("pAmt").value="";$("pNote").value="";save();render()}
 function addDep(){var a=+$("dAmt").value;if(!a||a<=0){alert("টাকার অঙ্ক লিখুন");return}
@@ -225,11 +231,12 @@ function schema(kind){return{
  ins:{t:"মাল ঢোকার হিসাব",f:[["d","তারিখ","date"],["p","সার","sel",S.prods],["b","বস্তা","num"]]},
  sales:{t:"বিক্রির হিসাব",f:[["d","তারিখ","date"],["p","সার","sel",S.prods.concat([UN])],["b","বস্তা","num"],["a","টাকা","num"]]},
  pays:{t:"লেনদেনের হিসাব",f:[["d","তারিখ","date"],["to","কাকে দিয়েছেন","txt"],["a","টাকা","num"],["n","বিবরণ","txt"]]},
+ dayamt:{t:"সারাদিনের বিক্রির টাকা",f:[["d","তারিখ","date"],["a","টাকা","num"]]},
  deps:{t:"জমার হিসাব",f:[["d","তারিখ","date"],["a","টাকা","num"],["n","বিবরণ","txt"]]},
  exps:{t:"খরচের হিসাব",f:[["d","তারিখ","date"],["p","খাত","sel",PURPOSES],["a","টাকা","num"],["n","বিবরণ","txt"]]}}[kind]}
 function edit(kind,id){
  var x=S[kind].filter(function(r){return r.id===id})[0];if(!x)return;cur={kind:kind,id:id};
- var sc=schema(kind);$("mTitle").textContent=sc.t+" সম্পাদনা";
+ var sc=(kind==="sales"&&x.day)?schema("dayamt"):schema(kind);$("mTitle").textContent=sc.t+" সম্পাদনা";
  $("mBody").innerHTML=sc.f.map(function(f){var k=f[0],v=x[k]==null?"":x[k],h='<div class="fld"><label>'+f[1]+'</label>';
   if(f[2]==="sel"){var l=f[3].slice();if(v&&l.indexOf(v)<0)l.push(v);
    h+='<select id="m_'+k+'">'+l.map(function(o){return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>'}).join("")+'</select>'}
@@ -240,7 +247,7 @@ function edit(kind,id){
  $("modal").hidden=false;try{history.pushState({m:1},"")}catch(e){}}
 function closeM(){if(!$("modal").hidden)history.back()}
 function saveEdit(){if(!cur)return;
- var x=S[cur.kind].filter(function(r){return r.id===cur.id})[0],sc=schema(cur.kind),tmp={};
+ var x=S[cur.kind].filter(function(r){return r.id===cur.id})[0],sc=(cur.kind==="sales"&&x.day)?schema("dayamt"):schema(cur.kind),tmp={};
  for(var i=0;i<sc.f.length;i++){var f=sc.f[i],v=$("m_"+f[0]).value;
   if(f[2]==="num"){v=Number(v);if(isNaN(v)||v<0){alert("সংখ্যাটা ঠিকভাবে লিখুন");return}}
   tmp[f[0]]=v}
@@ -277,14 +284,14 @@ function render(){
   $("pSum").textContent="মোট ঢুকেছে "+bn(sum(pi,"b"))+" বস্তা, মোট বিক্রি "+bn(sum(ps,"b"))+" বস্তা";
   var led=pi.map(function(x){return{d:x.d,id:x.id,k:"ins",t:"in",b:x.b}}).concat(ps.map(function(x){return{d:x.d,id:x.id,k:"sales",t:"out",b:x.b,a:x.a}}));
   led=bySort(led);
-  $("pLedger").innerHTML=led.length?led.map(function(x){return '<div class="item"><div>'+(x.t==="in"?'<b>+ '+bn(x.b)+' বস্তা ঢুকেছে</b><small>'+fd(x.d)+'</small>':'<b class="neg">− '+bn(x.b)+' বস্তা বিক্রি</b><small>'+fd(x.d)+' · ৳'+bn(x.a)+'</small>')+'</div>'+eb(x.k,x.id)+'</div>'}).join(""):'<div class="empty">এখনো কোনো হিসাব নেই। মাল ঢুকলে ওপরে যোগ করুন।</div>'}
+  $("pLedger").innerHTML=led.length?led.map(function(x){return '<div class="item"><div>'+(x.t==="in"?'<b>+ '+bn(x.b)+' বস্তা ঢুকেছে</b><small>'+fd(x.d)+'</small>':'<b class="neg">− '+bn(x.b)+' বস্তা বিক্রি</b><small>'+fd(x.d)+(x.a?' · ৳'+bn(x.a):'')+'</small>')+'</div>'+eb(x.k,x.id)+'</div>'}).join(""):'<div class="empty">এখনো কোনো হিসাব নেই। মাল ঢুকলে ওপরে যোগ করুন।</div>'}
 
  var td=today(),ts=S.sales.filter(function(x){return x.d===td});
  $("todayAmt").textContent="৳"+bn(sum(ts,"a"));$("todayBags").textContent=bn(sum(ts,"b"))+" বস্তা";
  var days={};S.sales.forEach(function(x){(days[x.d||""]=days[x.d||""]||[]).push(x)});
  var sh="";Object.keys(days).sort().reverse().forEach(function(k){var a=days[k];
   sh+='<div class="day"><span>'+fd(k)+'</span><span>'+bn(sum(a,"b"))+' বস্তা · ৳'+bn(sum(a,"a"))+'</span></div>';
-  a.forEach(function(x){sh+='<div class="item"><div>'+esc(x.p)+' — '+bn(x.b)+' বস্তা<small>৳'+bn(x.a)+'</small></div>'+eb("sales",x.id)+'</div>'})});
+  a.forEach(function(x){sh+='<div class="item"><div>'+(x.day?'<b>সারাদিনের মোট বিক্রির টাকা</b><small>৳'+bn(x.a)+'</small>':esc(x.p)+' — '+bn(x.b)+' বস্তা'+(x.a?'<small>৳'+bn(x.a)+'</small>':''))+'</div>'+eb("sales",x.id)+'</div>'})});
  $("salesList").innerHTML=sh||'<div class="empty">এখনো কোনো বিক্রি লেখা নেই</div>';
 
  $("payTotal").textContent="৳"+bn(sum(S.pays,"a"));
@@ -317,7 +324,7 @@ function restore(el){var f=el.files[0];if(!f)return;var r=new FileReader();
 
 load();
 $("ePurpose").innerHTML=PURPOSES.map(function(p){return '<option>'+p+'</option>'}).join("");
-["inDate","sDate","pDate","eDate","dDate"].forEach(function(i){$(i).value=today()});
+["inDate","sDate","pDate","eDate","dDate","tDate"].forEach(function(i){$(i).value=today()});
 function fillSel(){var v=$("sProd").value;$("sProd").innerHTML=S.prods.map(function(p){return '<option>'+esc(p)+'</option>'}).join("");if(v&&S.prods.indexOf(v)>=0)$("sProd").value=v}
 var _r=render;render=function(){fillSel();_r()};
 render();
