@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>স্যারের ডিলারশিপ</title>
+<title>সার ডিলার</title>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef3ec;--card:#fff;--ink:#14231a;--mute:#66756b;--line:#e0e8de;--g:#1f6b45;--g2:#14532d;--gt:#fff;--warn:#b86e00;--bad:#b3372d;--soft:#e7f0e5;--sh:0 1px 2px rgba(20,35,26,.06),0 8px 20px rgba(20,35,26,.07)}
@@ -71,7 +71,7 @@ tr.total td{font-weight:700;border-bottom:0}
 </style>
 </head>
 <body>
-<header class="hero"><h1>স্যারের ডিলারশিপ</h1><div class="hs">সার বিক্রি ও হিসাবের খাতা</div></header>
+<header class="hero"><h1>সার ডিলার</h1><div class="hs">সার বিক্রি ও হিসাবের খাতা</div></header>
 <div id="bar" hidden><button class="back" onclick="back()">← ফিরে যান</button><span id="barTitle"></span></div>
 <main>
 
@@ -88,7 +88,7 @@ tr.total td{font-weight:700;border-bottom:0}
   <div class="card sum"><label>মোট বাকি স্টক</label><div class="big" id="remain"></div></div>
   <div class="card"><h2>সারের নাম (চাপলে বিস্তারিত)</h2><div id="prodList"></div><p class="note" id="stockNote"></p></div>
   <div class="card"><h2>নতুন সার যোগ করুন</h2>
-    <label>সারের নাম</label><input id="newProd" placeholder="যেমন: এমওপি">
+    <label>সারের নাম</label><input id="newProd" placeholder="যেমন: জিপসাম">
     <button class="btn" onclick="addProd()">সার যোগ করুন</button></div>
 </section>
 
@@ -170,7 +170,7 @@ tr.total td{font-weight:700;border-bottom:0}
 
 <script>
 var KEY="sarer_dealership_v1";
-var DEF=["ইউরিয়া","ডিএপি","পটাশ","ডিএসপি"];
+var DEF=["ইউরিয়া","ডিএপি","এমওপি","টিএসপি"];
 var UN="অনির্ধারিত";
 var PURPOSES=["গাড়ি ভাড়া","শ্রমিক মজুরি","কর্মচারীর বেতন","দোকান ভাড়া","বিদ্যুৎ বিল","চা-নাস্তা","মোবাইল ও ইন্টারনেট","অন্যান্য"];
 var MONTHS=["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
@@ -180,10 +180,13 @@ var S,curP=null,curT="home",cur=null;
 function seed(){return{v:3,prods:DEF.slice(),ins:[],deps:[],
  sales:[],
  pays:[{id:21,d:"2026-12-06",to:"নজরুল ভাই",a:50000,n:"রজব চাচা"},{id:22,d:"2026-12-06",to:"নজরুল ভাই",a:200000,n:"হরি মিস্ত্রি"},{id:23,d:"2026-12-07",to:"নজরুল ভাই",a:100000,n:"বিকাশ, ম্যানেজার মারফত"},{id:24,d:"2026-12-09",to:"নজরুল ভাই",a:20000,n:"সারের গাড়ি আসার সময়"},{id:25,d:"2026-12-10",to:"নজরুল ভাই",a:50000,n:"তার বিকাশে, ম্যানেজার মারফত"},{id:26,d:"2026-12-15",to:"নজরুল ভাই",a:100000,n:"লিটন ভাই"}],exps:[]}}
+var OLDN={"ডিএসপি":"টিএসপি","পটাশ":"এমওপি"};
+function fixNames(){var f=function(x){if(x&&OLDN[x.p])x.p=OLDN[x.p]};
+ S.prods=(S.prods||[]).map(function(p){return OLDN[p]||p});(S.ins||[]).forEach(f);(S.sales||[]).forEach(f)}
 function load(){try{var r=localStorage.getItem(KEY);S=r?JSON.parse(r):seed()}catch(e){S=seed()}
  if(!S.prods||!S.prods.length)S.prods=DEF.slice();
  if(!S.deps)S.deps=[];
- if((S.v||1)<3){S.ins=[];S.sales=[];S.v=3;save()}}
+ if((S.v||1)<3){S.ins=[];S.sales=[];S.v=3;save()} fixNames();save()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function uid(){return Date.now()+Math.floor(Math.random()*1000)}
 function bn(n){return Number(n||0).toLocaleString("en-IN")}
@@ -324,7 +327,7 @@ function render(){
 function backup(){var b=new Blob([JSON.stringify(S)],{type:"application/json"});var a=document.createElement("a");
  a.href=URL.createObjectURL(b);a.download="dealership-backup-"+today()+".json";a.click()}
 function restore(el){var f=el.files[0];if(!f)return;var r=new FileReader();
- r.onload=function(){try{var d=JSON.parse(r.result);if(!d.ins||!d.sales)throw 0;S=d;if(!S.prods)S.prods=DEF.slice();if(!S.deps)S.deps=[];save();render();alert("ব্যাকআপ ফিরিয়ে আনা হয়েছে")}catch(e){alert("ফাইলটা ঠিক নেই")}};r.readAsText(f)}
+ r.onload=function(){try{var d=JSON.parse(r.result);if(!d.ins||!d.sales)throw 0;S=d;if(!S.prods)S.prods=DEF.slice();if(!S.deps)S.deps=[];fixNames();save();render();alert("ব্যাকআপ ফিরিয়ে আনা হয়েছে")}catch(e){alert("ফাইলটা ঠিক নেই")}};r.readAsText(f)}
 
 load();
 $("ePurpose").innerHTML=PURPOSES.map(function(p){return '<option>'+p+'</option>'}).join("");
