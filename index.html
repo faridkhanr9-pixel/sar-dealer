@@ -328,7 +328,7 @@ function restore(el){var f=el.files[0];if(!f)return;var r=new FileReader();
 
 load();
 $("ePurpose").innerHTML=PURPOSES.map(function(p){return '<option>'+p+'</option>'}).join("");
-["inDate","sDate","pDate","eDate","dDate","tDate"].forEach(function(i){$(i).value=today()});
+["inDate","sDate","pDate","eDate","dDate"].forEach(function(i){var e=$(i);if(e)e.value=today()});
 function fillSel(){var v=$("sProd").value;$("sProd").innerHTML='<option value="">— সার বেছে নিন —</option>'+S.prods.map(function(p){return '<option value="'+esc(p)+'">'+esc(p)+'</option>'}).join("");$("sProd").value=(v&&S.prods.indexOf(v)>=0)?v:""}
 var _r=render;render=function(){fillSel();_r()};
 render();
